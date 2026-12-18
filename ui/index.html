@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>DAG Control Plane</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>DAG Control Plane</h1>
+      <p class="subtitle">Distributed Task Orchestrator &amp; Live Execution Monitor</p>
+    </div>
+    <div class="controls">
+      <input id="apiBaseInput" type="text" value="" placeholder="http://127.0.0.1:8000" aria-label="API Base URL" />
+      <button id="saveApiBtn" type="button">Connect</button>
+      <button id="refreshAllBtn" type="button">Refresh</button>
+      <a class="btn-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
+      <a class="btn-link" href="/health" target="_blank" rel="noopener">Health</a>
+      <button id="openAuthBtn" type="button" class="primary">Login / Sign Up</button>
+      <button id="logoutBtn" type="button" style="display: none;">Logout</button>
+    </div>
+  </header>
+
+  <div class="policy-wrap">
+    <div id="hostPolicyBar" class="host-policy-bar" aria-live="polite">
+      <span class="policy-meta">Detecting host scheduling policy...</span>
+    </div>
+    <div class="btn-row" style="margin-top: 0;">
+      <button id="refreshPolicyBtn" type="button" class="btn-sm">Refresh Policy</button>
+      <a class="btn-link btn-sm" href="/system/host-policy" target="_blank" rel="noopener">Policy JSON</a>
+    </div>
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <h2>
+        <span>Register DAG (JSON)</span>
+        <span class="card-tag">Definition</span>
+      </h2>
+      <div class="template-bar" aria-label="DAG templates">
+        <div class="template-bar-label">Quick-Load DAG Blueprints</div>
+        <div id="templateButtons" class="template-grid"></div>
+      </div>
+      <textarea id="dagJsonInput" rows="12">{
+  "dag_id": "sample_pipeline",
+  "description": "Demo DAG with dependent tasks",
+  "cron": null,
+  "enabled": true,
+  "tasks": [
+    {
+      "task_id": "extract",
+      "handler": "echo",
+      "depends_on": [],
+      "payload": {"step": "extract"},
+      "max_retries": 3
+    },
+    {
+      "task_id": "transform",
+      "handler": "sleep_job",
+      "depends_on": ["extract"],
+      "payload": {"seconds": 2},
+      "max_retries": 2
+    },
+    {
+      "task_id": "load",
+      "handler": "echo",
+      "depends_on": ["transform"],
+      "payload": {"step": "load"},
+      "max_retries": 2
+    }
+  ]
+}</textarea>
+      <div class="btn-row">
+        <button id="registerDagBtn" type="button" class="primary">Save DAG</button>
+        <button id="loadSampleBtn" type="button">Sample JSON</button>
+        <button id="clearDraftBtn" type="button">Clear</button>
+      </div>
+      <pre id="statusMessage" class="log-box">Ready.</pre>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Registered DAGs</span>
+        <span id="dagCountBadge" class="card-tag">0</span>
+      </h2>
+      <div class="inline-form" style="margin-bottom: 10px;">
+        <input id="dagSearchInput" type="search" placeholder="Filter DAGs by id or handler..." aria-label="Filter DAGs" />
+      </div>
+      <div id="dagsList" class="stack"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>DAG Graph &amp; Task Runs</span>
+        <span id="runStatusBadge" class="card-tag">IDLE</span>
+      </h2>
+      <div class="inline-form">
+        <input id="runIdInput" type="text" placeholder="Enter dag_run_id..." />
+        <button id="inspectRunBtn" type="button" class="primary">Inspect Run</button>
+      </div>
+      <div id="dagGraphView" class="graph-view">No run loaded yet.</div>
+      <div id="taskDetailPanel" class="task-detail">
+        <div class="meta">Select a task node above to inspect handler, payload, result, error, or retry.</div>
+      </div>
+      <pre id="runJsonView" class="log-box">{}</pre>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Active Workers</span>
+        <span id="workerCountBadge" class="card-tag">0</span>
+      </h2>
+      <div id="workersList" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="authModal" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-modal-card">
+      <div class="modal-head">
+        <strong id="authModalTitle">Operator Access</strong>
+        <button id="closeAuthBtn" type="button" class="btn-sm">Close</button>
+      </div>
+      <div class="auth-tabs">
+        <button id="modalTabLogin" type="button" class="primary">Login</button>
+        <button id="modalTabSignup" type="button">Sign Up</button>
+      </div>
+      <form id="modalAuthForm">
+        <div class="modal-field">
+          <label for="modalUsername">Username</label>
+          <input id="modalUsername" type="text" autocomplete="username" required />
+        </div>
+        <div class="modal-field">
+          <label for="modalPassword">Password</label>
+          <input id="modalPassword" type="password" autocomplete="current-password" required />
+        </div>
+        <button id="modalAuthSubmit" type="submit" class="primary" style="width: 100%;">Sign In</button>
+        <div id="modalAuthError" class="modal-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "DAG Control Plane",
+  "short_name": "DAG Control",
+  "description": "Distributed Task Orchestrator and Live Execution Monitor",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#0f766e"
+}

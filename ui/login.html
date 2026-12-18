@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign In — DAG Control Plane</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #dbe2ee;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin: 18px 0;
+    }
+    .auth-tab {
+      border: 0;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: #ffffff;
+      color: #0f766e;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .field input {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .auth-submit {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #0f766e;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-error {
+      margin-top: 12px;
+      color: #b91c1c;
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="eyebrow">DAG Control Plane</div>
+      <h1 style="margin: 4px 0 0;">Operator Access</h1>
+      <p class="muted" style="margin: 6px 0 0;">Sign in or create an account to manage DAGs, runs, and workers.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tab-login" class="auth-tab active" type="button">Login</button>
+        <button id="tab-signup" class="auth-tab" type="button">Sign Up</button>
+      </div>
+
+      <form id="auth-form">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button id="auth-submit" class="auth-submit" type="submit">Sign In</button>
+        <div id="auth-error" class="auth-error" role="alert"></div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN_KEY = "dag_auth_token";
+    const USER_KEY = "dag_auth_user";
+    let mode = "login";
+
+    const tabLogin = document.getElementById("tab-login");
+    const tabSignup = document.getElementById("tab-signup");
+    const form = document.getElementById("auth-form");
+    const submitBtn = document.getElementById("auth-submit");
+    const errorEl = document.getElementById("auth-error");
+    const passwordInput = document.getElementById("password");
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      tabLogin.classList.toggle("active", mode === "login");
+      tabSignup.classList.toggle("active", mode === "signup");
+      submitBtn.textContent = mode === "login" ? "Sign In" : "Create Account";
+      passwordInput.autocomplete = mode === "login" ? "current-password" : "new-password";
+      errorEl.textContent = "";
+    }
+
+    tabLogin.addEventListener("click", () => setMode("login"));
+    tabSignup.addEventListener("click", () => setMode("signup"));
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.textContent = "";
+      submitBtn.disabled = true;
+
+      const body = {
+        username: document.getElementById("username").value.trim(),
+        password: passwordInput.value,
+      };
+
+      try {
+        const res = await fetch(`/auth/${mode}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errorEl.textContent = data.detail || "Authentication failed.";
+          return;
+        }
+        localStorage.setItem(TOKEN_KEY, data.token);
+        localStorage.setItem(USER_KEY, JSON.stringify({ username: data.username, role: data.role }));
+        window.location.href = "/";
+      } catch {
+        errorEl.textContent = "Network error reaching API.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

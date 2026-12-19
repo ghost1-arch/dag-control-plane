@@ -28,4 +28,9 @@ def get_settings() -> Settings:
 @lru_cache
 def get_redis_client() -> redis.Redis:
     settings = get_settings()
-    return redis.Redis.from_url(settings.redis_url, decode_responses=True)
+    url = (settings.redis_url or "").strip().strip('"').strip("'")
+    if not url.startswith(("redis://", "rediss://", "unix://")):
+        raise ValueError(
+            f"Invalid REDIS_URL ({url!r}). Set REDIS_URL to a redis:// or rediss:// URL."
+        )
+    return redis.Redis.from_url(url, decode_responses=True)
